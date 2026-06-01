@@ -1,0 +1,301 @@
+<import name="split-keyboard" src="../../components/SplitKeyboard/SplitKeyboard.ux"></import>
+<template>
+  <div class="page">
+    <div if="{{showKeyboard}}" class="full-page">
+      <split-keyboard
+        vibratemode="short"
+        @complete="onKeyComplete"
+        @delete="onKeyDelete"
+        @enter="onSplitEnter"
+        @close="onKeyboardClose"
+      ></split-keyboard>
+    </div>
+    <div else class="full-page">
+      <scroll class="chat-scroll" scroll-y="true" id="chat" style="height:{{chatHeight}}px">
+        <div class="chat-list">
+          <div if="{{messages.length === 0 && !loading}}" class="empty-state">
+            <text class="empty-title">WaChat</text>
+            <text class="empty-sub">Toca el teclado para escribir</text>
+          </div>
+          <block for="{{item in messages}}">
+            <div if="{{item.role === 'user'}}" class="msg msg-user">
+              <text class="msg-text msg-text-user">{{item.content}}</text>
+            </div>
+            <div else class="msg msg-bot">
+              <text class="msg-label">✦</text>
+              <text class="msg-text msg-text-bot">{{item.content}}</text>
+            </div>
+          </block>
+          <div class="loading-dot" if="{{loading}}">
+            <text class="loading-dot-text">✦</text>
+          </div>
+        </div>
+      </scroll>
+
+      <div class="mini-bar">
+        <text class="mini-bar-text" onclick="openKeyboard">{{inputText || 'Toca para escribir...'}}</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import fetch from '@system.fetch'
+import vibrator from '@system.vibrator'
+import device from '@system.device'
+
+var API_URL = 'https://openrouter.ai/api/v1/chat/completions'
+var API_KEY = ''
+var MODEL = 'deepseek/deepseek-v4-flash'
+var MAX_MSGS = 20
+var DESIGN_W = 466
+
+export default {
+  data: {
+    messages: [],
+    inputText: '',
+    loading: false,
+    showKeyboard: false,
+    chatHeight: 470,
+  },
+
+  onInit() {
+    var self = this
+    device.getInfo({
+      success: function (data) {
+        var scale = DESIGN_W / data.screenWidth
+        self.vph = Math.floor(data.screenHeight * scale)
+        self.updateLayout()
+      },
+      fail: function () {
+        self.vph = 554
+        self.updateLayout()
+      },
+    })
+  },
+
+  updateLayout() {
+    var vph = this.vph || 554
+    this.chatHeight = vph - 72
+  },
+
+  onKeyComplete(evt) {
+    this.inputText += evt.detail.content
+  },
+
+  onKeyDelete() {
+    this.inputText = this.inputText.slice(0, -1)
+  },
+
+  onSplitEnter(evt) {
+    this.inputText = evt.detail.content || this.inputText
+    this.showKeyboard = false
+    this.sendMessage()
+  },
+
+  openKeyboard() { this.showKeyboard = true },
+
+  onKeyboardClose() { this.showKeyboard = false },
+
+  scrollBottom() {
+    var el = this.$element('chat')
+    if (el) {
+      el.scrollTo({ top: 99999, left: 0, behavior: 'instant' })
+    }
+  },
+
+  sendMessage() {
+    var text = this.inputText.trim()
+    if (!text || this.loading) return
+
+    this.messages.push({ role: 'user', content: text })
+    this.inputText = ''
+    this.loading = true
+
+    var self = this
+    setTimeout(function () { self.scrollBottom() }, 50)
+
+    var msgs = this.messages.map(function (m) {
+      return { role: m.role, content: m.content }
+    })
+    if (msgs.length > MAX_MSGS) {
+      msgs = msgs.slice(-MAX_MSGS)
+    }
+
+    var body = {
+      model: MODEL,
+      messages: [{ role: 'system', content: 'Eres un asistente util. Responde de forma clara y concisa.' }].concat(msgs),
+      max_tokens: 512,
+    }
+
+    fetch.fetch({
+      url: API_URL,
+      method: 'POST',
+      header: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + API_KEY,
+      },
+      data: JSON.stringify(body),
+      responseType: 'text',
+      success: function (res) {
+        self.loading = false
+        try {
+          var json = JSON.parse(res.data)
+          var reply = json.choices[0].message.content
+          self.messages.push({ role: 'assistant', content: reply })
+          if (self.messages.length > MAX_MSGS) {
+            self.messages = self.messages.slice(-MAX_MSGS)
+          }
+          vibrator.vibrate({ mode: 'short' })
+          setTimeout(function () { self.scrollBottom() }, 100)
+        } catch (e) {
+          self.messages.push({ role: 'assistant', content: '[Error al procesar respuesta]' })
+        }
+      }.bind(this),
+      fail: function (data, code) {
+        self.loading = false
+        self.messages.push({ role: 'assistant', content: '[Error de conexión: ' + code + ']' })
+      }.bind(this),
+    })
+  },
+
+  confirmClear() {
+    this.messages = []
+    this.inputText = ''
+  },
+}
+</script>
+
+<style>
+.full-page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+}
+
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0a0a0a;
+}
+
+.chat-scroll {
+  width: 100%;
+  flex-direction: column;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+
+.chat-list {
+  width: 100%;
+  flex-direction: column;
+  padding: 10px 0;
+}
+
+.empty-state {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 100px;
+}
+
+.empty-title {
+  font-size: 32px;
+  color: #4af626;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.empty-sub {
+  font-size: 13px;
+  color: #555555;
+}
+
+.msg {
+  width: 100%;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+
+.msg-user {
+  align-items: flex-end;
+}
+
+.msg-bot {
+  align-items: flex-start;
+}
+
+.msg-label {
+  font-size: 11px;
+  color: #4af626;
+  margin-bottom: 3px;
+  margin-left: 4px;
+}
+
+.msg-text {
+  font-size: 14px;
+  color: #e0e0e0;
+  line-height: 20px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  max-width: 90%;
+}
+
+.msg-text-user {
+  background-color: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 12px 4px 12px 12px;
+}
+
+.msg-text-bot {
+  background-color: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 4px 12px 12px 12px;
+}
+
+.loading-dot {
+  width: 100%;
+  padding: 8px 14px;
+}
+
+.loading-dot-text {
+  font-size: 20px;
+  color: #4af626;
+  animation-name: pulse;
+  animation-duration: 1s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+
+.mini-bar {
+  width: 100%;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 10px 8px 24px;
+  background-color: #111111;
+  border-top: 1px solid #222222;
+}
+
+.mini-bar-text {
+  flex: 1;
+  height: 52px;
+  font-size: 22px;
+  color: #888888;
+  background-color: #1a1a1a;
+  border: 2px solid #333333;
+  border-radius: 26px;
+  padding: 0 20px;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+</style>

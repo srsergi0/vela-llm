@@ -1,0 +1,248 @@
+<template>
+  <div class="sk">
+    <div class="sk-left">
+      <div class="sk-lrow">
+        <text class="sk-lkey" for="{{k in leftRow1}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-lrow">
+        <text class="sk-lkey" for="{{k in leftRow2}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-lrow">
+        <text class="sk-lkey" for="{{k in leftRow3}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-lrow">
+        <text class="sk-lkey-sk" @click="onSpace">ESPACIO</text>
+      </div>
+    </div>
+
+    <div class="sk-center">
+      <text class="sk-close" onclick="onBack">✕</text>
+      <text class="sk-buf">{{bufPreview}}</text>
+      <input type="button" class="sk-send" value=">" onclick="doSend" if="{{buffer.length > 0}}">
+    </div>
+
+    <div class="sk-right">
+      <div class="sk-rrow">
+        <text class="sk-rkey" for="{{k in rightRow1}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-rrow">
+        <text class="sk-rkey" for="{{k in rightRow2}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-rrow">
+        <text class="sk-rkey sk-rkey-sml" for="{{k in rightRow3}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-rrow">
+        <text class="sk-rkey sk-rkey-del" @click="onDelete">BORR</text>
+        <text class="sk-rkey sk-rkey-spc" @click="onSpace">ESPACIO</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import vibrator from "@system.vibrator"
+
+export default {
+  props: {
+    vibratemode: { default: "short" },
+  },
+
+  data: {
+    buffer: "",
+    bufPreview: " ",
+    leftRow1: ["Q","W","E","R","T"],
+    leftRow2: ["A","S","D","F","G"],
+    leftRow3: ["Z","X","C","V","B"],
+    rightRow1: ["Y","U","I","O","P"],
+    rightRow2: ["H","J","K","L"],
+    rightRow3: ["N","M"],
+  },
+
+  onKey(k) {
+    var ch = k.toLowerCase()
+    this.buffer += ch
+    this.updatePreview()
+    this.$emit("complete", { content: ch })
+    this.onVibrate()
+  },
+
+  onDelete() {
+    if (this.buffer.length > 0) {
+      this.buffer = this.buffer.slice(0, -1)
+      this.updatePreview()
+      this.$emit("delete", {})
+    }
+    this.onVibrate()
+  },
+
+  onSpace() {
+    this.buffer += " "
+    this.updatePreview()
+    this.$emit("complete", { content: " " })
+    this.onVibrate()
+  },
+
+  updatePreview() {
+    var maxLen = 18
+    var txt = this.buffer
+    this.bufPreview = txt.length > maxLen ? txt.substring(txt.length - maxLen) : (txt || " ")
+  },
+
+  doSend() {
+    this.$emit("enter", { content: this.buffer })
+  },
+
+  onBack() {
+    this.$emit("close", {})
+  },
+
+  onVibrate() {
+    if (this.vibratemode) {
+      vibrator.vibrate({ mode: this.vibratemode })
+    }
+  },
+}
+</script>
+
+<style>
+.sk {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0a0a0a;
+}
+
+/* ── LEFT HAND KEYS + SPACE (top) ── */
+
+.sk-left {
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+}
+
+.sk-lrow {
+  width: 100%;
+  flex-direction: row;
+  justify-content: center;
+  flex: 1;
+}
+
+.sk-lkey {
+  flex: 1;
+  font-size: 26px;
+  font-weight: bold;
+  color: #e0e0e0;
+  background-color: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  text-align: center;
+  margin: 3px;
+}
+
+.sk-lkey-sk {
+  flex: 1;
+  font-size: 18px;
+  font-weight: bold;
+  color: #666666;
+  background-color: #111111;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  text-align: center;
+  letter-spacing: 4px;
+  margin: 3px;
+}
+
+/* ── CENTER BUFFER ── */
+
+.sk-center {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  flex-shrink: 0;
+  background-color: #111111;
+  border-top: 2px solid #222222;
+  border-bottom: 2px solid #222222;
+  padding: 0 10px;
+}
+
+.sk-close {
+  font-size: 22px;
+  color: #666666;
+  width: 32px;
+  flex-shrink: 0;
+}
+
+.sk-buf {
+  flex: 1;
+  font-size: 34px;
+  font-weight: bold;
+  color: #e0e0e0;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.sk-send {
+  width: 46px;
+  height: 36px;
+  border-radius: 18px;
+  text-align: center;
+  background-color: #4af626;
+  color: #0a0a0a;
+  font-size: 16px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+/* ── RIGHT HAND KEYS + BORR (bottom) ── */
+
+.sk-right {
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+}
+
+.sk-rrow {
+  width: 100%;
+  flex-direction: row;
+  justify-content: center;
+  flex: 1;
+}
+
+.sk-rkey {
+  flex: 1;
+  font-size: 24px;
+  font-weight: bold;
+  color: #c0c0c0;
+  background-color: #151515;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  text-align: center;
+  margin: 3px;
+}
+
+.sk-rkey-sml {
+  font-size: 22px;
+}
+
+.sk-rkey-del {
+  flex: 1;
+  font-size: 18px;
+  color: #ff5555;
+  background-color: #1a0a0a;
+  border: 1px solid #3a2020;
+}
+
+.sk-rkey-spc {
+  flex: 3;
+  font-size: 18px;
+  color: #666666;
+  background-color: #111111;
+  border: 1px solid #333333;
+  letter-spacing: 4px;
+}
+</style>

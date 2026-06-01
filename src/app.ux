@@ -1,0 +1,10 @@
+<script>
+export default {
+  onCreate() {
+    console.info('[WaChat] started')
+  },
+  onDestroy() {
+    console.info('[WaChat] stopped')
+  }
+}
+</script>
