@@ -6,6 +6,11 @@ QuickApp / Vela app for Xiaomi HyperOS wearables. Chat with an LLM API
 directly from your wrist, with a custom on-screen QWERTY keyboard and
 streaming responses rendered to the small display.
 
+The keyboard component is also available as a reusable library:
+[vela-keyboard](https://github.com/<user>/vela-keyboard). WaChat vendors
+a copy under `src/components/SplitKeyboard/` so this repo stays
+self-contained.
+
 ## Build
 
 ```sh
@@ -21,8 +26,12 @@ Sideload the `.rpk` via AIoT IDE or `aiot install` on a paired watch.
 
 ## Configuration
 
-Set the API base URL and key in `src/manifest.json` under `config`. The watch
-talks to the LLM endpoint over HTTPS.
+Set the API base URL and key. **Do not commit API keys** — pass them via
+environment or `src/manifest.json`'s `config` block.
+
+The `API_KEY` variable in `src/pages/index/index.ux` is intentionally empty
+in the public repo. Set it locally before building, or inject it at
+build time.
 
 ## Requirements
 
@@ -32,3 +41,7 @@ talks to the LLM endpoint over HTTPS.
 
 See [LEARNINGS.md](./LEARNINGS.md) for technical notes on the on-screen
 keyboard and rendering pipeline.
+
+## License
+
+MIT
