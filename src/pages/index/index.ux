@@ -128,35 +128,54 @@ export default {
       max_tokens: 512,
     }
 
-    fetch.fetch({
-      url: API_URL,
-      method: 'POST',
-      header: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + API_KEY,
-      },
-      data: JSON.stringify(body),
-      responseType: 'text',
-      success: function (res) {
-        self.loading = false
-        try {
-          var json = JSON.parse(res.data)
-          var reply = json.choices[0].message.content
-          self.messages.push({ role: 'assistant', content: reply })
-          if (self.messages.length > MAX_MSGS) {
-            self.messages = self.messages.slice(-MAX_MSGS)
+    var MAX_RETRIES = 3
+
+    function doFetch(retry) {
+      fetch.fetch({
+        url: API_URL,
+        method: 'POST',
+        header: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + API_KEY,
+        },
+        data: JSON.stringify(body),
+        responseType: 'text',
+        success: function (res) {
+          if (res.code === 204) {
+            if (retry < MAX_RETRIES) {
+              setTimeout(function () { doFetch(retry + 1) }, 1000 * (retry + 1))
+            } else {
+              self.loading = false
+              self.messages.push({ role: 'assistant', content: '[Error: el servidor no respondió tras ' + MAX_RETRIES + ' intentos]' })
+            }
+            return
           }
-          vibrator.vibrate({ mode: 'short' })
-          setTimeout(function () { self.scrollBottom() }, 100)
-        } catch (e) {
-          self.messages.push({ role: 'assistant', content: '[Error al procesar respuesta]' })
-        }
-      }.bind(this),
-      fail: function (data, code) {
-        self.loading = false
-        self.messages.push({ role: 'assistant', content: '[Error de conexión: ' + code + ']' })
-      }.bind(this),
-    })
+          self.loading = false
+          try {
+            var json = JSON.parse(res.data)
+            var reply = json.choices[0].message.content
+            self.messages.push({ role: 'assistant', content: reply })
+            if (self.messages.length > MAX_MSGS) {
+              self.messages = self.messages.slice(-MAX_MSGS)
+            }
+            vibrator.vibrate({ mode: 'short' })
+            setTimeout(function () { self.scrollBottom() }, 100)
+          } catch (e) {
+            self.messages.push({ role: 'assistant', content: '[Error al procesar respuesta]' })
+          }
+        }.bind(this),
+        fail: function (data, code) {
+          if (code === 204 && retry < MAX_RETRIES) {
+            setTimeout(function () { doFetch(retry + 1) }, 1000 * (retry + 1))
+          } else {
+            self.loading = false
+            self.messages.push({ role: 'assistant', content: '[Error de conexión: ' + code + ']' })
+          }
+        }.bind(this),
+      })
+    }
+
+    doFetch(0)
   },
 
   confirmClear() {
@@ -209,7 +228,7 @@ export default {
 }
 
 .empty-sub {
-  font-size: 13px;
+  font-size: 16px;
   color: #555555;
 }
 
@@ -228,16 +247,16 @@ export default {
 }
 
 .msg-label {
-  font-size: 11px;
+  font-size: 21px;
   color: #4af626;
   margin-bottom: 3px;
   margin-left: 4px;
 }
 
 .msg-text {
-  font-size: 14px;
+  font-size: 21px;
   color: #e0e0e0;
-  line-height: 20px;
+  line-height: 26px;
   padding: 8px 12px;
   border-radius: 12px;
   max-width: 90%;

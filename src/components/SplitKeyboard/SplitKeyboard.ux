@@ -1,17 +1,27 @@
 <template>
   <div class="sk">
     <div class="sk-left">
-      <div class="sk-lrow">
+      <div class="sk-lrow" if="{{!symbolMode}}">
         <text class="sk-lkey" for="{{k in leftRow1}}" @click="onKey(k)">{{k}}</text>
       </div>
-      <div class="sk-lrow">
+      <div class="sk-lrow" if="{{!symbolMode}}">
         <text class="sk-lkey" for="{{k in leftRow2}}" @click="onKey(k)">{{k}}</text>
       </div>
-      <div class="sk-lrow">
+      <div class="sk-lrow" if="{{!symbolMode}}">
         <text class="sk-lkey" for="{{k in leftRow3}}" @click="onKey(k)">{{k}}</text>
       </div>
+      <div class="sk-lrow" if="{{symbolMode}}">
+        <text class="sk-lkey" for="{{k in symL1}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-lrow" if="{{symbolMode}}">
+        <text class="sk-lkey" for="{{k in symL2}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-lrow" if="{{symbolMode}}">
+        <text class="sk-lkey" for="{{k in symL3}}" @click="onKey(k)">{{k}}</text>
+      </div>
       <div class="sk-lrow">
-        <text class="sk-lkey-sk" @click="onSpace">ESPACIO</text>
+        <text if="{{!symbolMode}}" class="sk-lkey-sk" @click="toggleSymbols">?123</text>
+        <text else class="sk-lkey-sk" @click="toggleSymbols">ABC</text>
       </div>
     </div>
 
@@ -22,14 +32,23 @@
     </div>
 
     <div class="sk-right">
-      <div class="sk-rrow">
+      <div class="sk-rrow" if="{{!symbolMode}}">
         <text class="sk-rkey" for="{{k in rightRow1}}" @click="onKey(k)">{{k}}</text>
       </div>
-      <div class="sk-rrow">
+      <div class="sk-rrow" if="{{!symbolMode}}">
         <text class="sk-rkey" for="{{k in rightRow2}}" @click="onKey(k)">{{k}}</text>
       </div>
-      <div class="sk-rrow">
+      <div class="sk-rrow" if="{{!symbolMode}}">
         <text class="sk-rkey sk-rkey-sml" for="{{k in rightRow3}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-rrow" if="{{symbolMode}}">
+        <text class="sk-rkey" for="{{k in symR1}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-rrow" if="{{symbolMode}}">
+        <text class="sk-rkey" for="{{k in symR2}}" @click="onKey(k)">{{k}}</text>
+      </div>
+      <div class="sk-rrow" if="{{symbolMode}}">
+        <text class="sk-rkey sk-rkey-sml" for="{{k in symR3}}" @click="onKey(k)">{{k}}</text>
       </div>
       <div class="sk-rrow">
         <text class="sk-rkey sk-rkey-del" @click="onDelete">BORR</text>
@@ -50,12 +69,19 @@ export default {
   data: {
     buffer: "",
     bufPreview: " ",
+    symbolMode: false,
     leftRow1: ["Q","W","E","R","T"],
     leftRow2: ["A","S","D","F","G"],
     leftRow3: ["Z","X","C","V","B"],
     rightRow1: ["Y","U","I","O","P"],
     rightRow2: ["H","J","K","L"],
     rightRow3: ["N","M"],
+    symL1: ["1","2","3","4","5"],
+    symL2: ["@","#","$","%","&"],
+    symL3: ["(",")","-","+","="],
+    symR1: ["6","7","8","9","0"],
+    symR2: ["!","?","'","\"","/"],
+    symR3: [":",";",",","."],
   },
 
   onKey(k) {
@@ -94,6 +120,11 @@ export default {
 
   onBack() {
     this.$emit("close", {})
+  },
+
+  toggleSymbols() {
+    this.symbolMode = !this.symbolMode
+    this.onVibrate()
   },
 
   onVibrate() {
@@ -171,7 +202,7 @@ export default {
 .sk-close {
   font-size: 22px;
   color: #666666;
-  width: 32px;
+  width: 44px;
   flex-shrink: 0;
 }
 
@@ -186,13 +217,13 @@ export default {
 }
 
 .sk-send {
-  width: 46px;
-  height: 36px;
-  border-radius: 18px;
+  width: 50px;
+  height: 44px;
+  border-radius: 22px;
   text-align: center;
   background-color: #4af626;
   color: #0a0a0a;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   flex-shrink: 0;
 }
